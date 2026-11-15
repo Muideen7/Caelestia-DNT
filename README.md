@@ -22,7 +22,7 @@ Material You new tab & site themer that syncs with your Linux wallpaper palette.
 
 - Reads your desktop's Material You palette (from Noctalia, Caelestia, GNOME, KDE, Sway, XFCE, matugen, pywal, or wallust) and themes both the new tab and supported websites.
 - New tab has Zen mode (clock + quote), a dashboard (shortcuts, tasks, scratchpad), and a quick search overlay.
-- Injects your palette into **YouTube**, **GitHub**, **Google Search**, **Reddit**, and **Wikipedia** — readable, accessible, no layout breakage.
+- Injects your palette into **YouTube**, **GitHub**, and **Reddit** — readable, accessible, no layout breakage.
 - Tiling-aware fullscreen that respects your gaps, bars, and columns instead of hijacking the monitor.
 
 ---
@@ -116,17 +116,15 @@ Register post-hooks in `~/.config/caelestia/cli.json`:
 
 ## Site Theming
 
-The content script injects your wallpaper palette into these sites:
+The content script strictly themes curated platforms that support it cleanly:
 
 | Site | What's themed |
 |------|--------------|
 | YouTube | Backgrounds, search bar, sidebar, chips, buttons, menus |
 | GitHub | Primer tokens, header, file tree icons, PR/issue status colors, markdown |
-| Google Search | Results, knowledge panel, People Also Ask, chips, pagination, autocomplete |
 | Reddit | Post cards, header, content text |
-| Wikipedia | Body, navigation, links |
 
-All other sites get a universal theme (CSS variables for Tailwind/Radix/Bootstrap, scrollbars, selection, forms, buttons).
+All other sites (such as Google Search, Gemini, etc.) retain their native colors completely untouched to guarantee 100% readability and accessibility.
 
 Contrast ratios follow WCAG AA (4.5:1 body text, 3:1 large text).
 

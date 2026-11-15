@@ -13,15 +13,7 @@
     "http://127.0.0.1:39123/*",
     "*://*.youtube.com/*",
     "*://*.github.com/*",
-    "*://*.reddit.com/*",
-    "*://*.wikipedia.org/*",
-    "*://*.google.com/*",
-    "*://*.google.co.uk/*",
-    "*://*.google.co.in/*",
-    "*://*.google.ca/*",
-    "*://*.google.de/*",
-    "*://*.google.fr/*",
-    "*://*.google.co.jp/*"
+    "*://*.reddit.com/*"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -38,15 +30,7 @@
       "matches": [
         "*://*.youtube.com/*",
         "*://*.github.com/*",
-        "*://*.reddit.com/*",
-        "*://*.wikipedia.org/*",
-        "*://*.google.com/*",
-        "*://*.google.co.uk/*",
-        "*://*.google.co.in/*",
-        "*://*.google.ca/*",
-        "*://*.google.de/*",
-        "*://*.google.fr/*",
-        "*://*.google.co.jp/*"
+        "*://*.reddit.com/*"
       ],
       "js": [
         "content.js"
