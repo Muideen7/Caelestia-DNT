@@ -230,14 +230,17 @@
         --bgColor-muted: ${surfaceLow} !important;
         --bgColor-inset: ${surfaceLow} !important;
         --bgColor-emphasis: ${primary} !important;
+        --bgColor-overlay: ${surfaceMid} !important;
+        --color-canvas-default: ${bg} !important;
+        --color-canvas-subtle: ${surfaceLow} !important;
+        --color-canvas-inset: ${surfaceLow} !important;
+        --color-canvas-overlay: ${surfaceMid} !important;
         --fgColor-default: ${onSurface} !important;
         --fgColor-muted: ${onSurfaceVar} !important;
         --fgColor-accent: ${primary} !important;
         --borderColor-default: ${outline} !important;
         --borderColor-muted: ${outline} !important;
-        --color-canvas-default: ${bg} !important;
-        --color-canvas-subtle: ${surfaceLow} !important;
-        --color-canvas-inset: ${surfaceLow} !important;
+        --borderColor-subtle: ${outline} !important;
         --color-border-default: ${outline} !important;
         --color-border-muted: ${outline} !important;
         --color-border-subtle: ${outline} !important;
@@ -246,6 +249,18 @@
         --color-fg-subtle: ${onSurfaceVar} !important;
         --color-accent-fg: ${primary} !important;
         --color-accent-emphasis: ${primary} !important;
+        --control-bgColor-default: ${surfaceLow} !important;
+        --control-bgColor-rest: ${surfaceLow} !important;
+        --control-bgColor-hover: ${surfaceHigh} !important;
+        --control-bgColor-active: ${surfaceHigh} !important;
+        --control-fgColor-default: ${onSurface} !important;
+        --control-fgColor-rest: ${onSurface} !important;
+        --control-borderColor-default: ${outline} !important;
+        --control-borderColor-rest: ${outline} !important;
+        --prc-overlay-bgColor-default: ${surfaceMid} !important;
+        --prc-actionlist-item-color-default: ${onSurface} !important;
+        --prc-actionlist-item-color-muted: ${onSurfaceVar} !important;
+        --prc-actionlist-item-color-active: ${onSurface} !important;
         --color-icon-directory: ${folderColor} !important;
         --color-icon-code: ${primary} !important;
         --iconColor-default: ${onSurface} !important;
@@ -516,6 +531,143 @@
         border-color: ${outline} !important;
         color: ${onSurface} !important;
       }
+
+      /* GitHub Code Dropdown, Popover & Overlay Modal Dialogs */
+      .Popover,
+      .Popover-message,
+      .Overlay,
+      .Overlay-header,
+      .Overlay-body,
+      .Overlay-footer,
+      modal-dialog,
+      [data-selector="code-dropdown-contents"],
+      [data-target="get-repo.modal"],
+      .get-repo-modal,
+      .get-repo-select-menu .Popover-message {
+        background-color: ${surfaceMid} !important;
+        border-color: ${outline} !important;
+        color: ${onSurface} !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+      }
+
+      /* Popover caret / notch */
+      .Popover-message::before {
+        border-bottom-color: ${outline} !important;
+      }
+      .Popover-message::after {
+        border-bottom-color: ${surfaceMid} !important;
+      }
+
+      /* Code Dropdown Tab Navigation (HTTPS, SSH, GitHub CLI, Codespaces) */
+      .tabnav,
+      .tabnav-tabs,
+      nav[aria-label="Tabs"] {
+        border-bottom-color: ${outline} !important;
+      }
+
+      .tabnav-tab,
+      .tabnav-tabs button,
+      [role="tab"] {
+        background-color: transparent !important;
+        color: ${onSurfaceVar} !important;
+        border-color: transparent !important;
+        font-weight: 500 !important;
+      }
+
+      .tabnav-tab:hover,
+      .tabnav-tabs button:hover,
+      [role="tab"]:hover {
+        color: ${onSurface} !important;
+      }
+
+      .tabnav-tab.selected,
+      .tabnav-tab[aria-selected="true"],
+      .tabnav-tabs button[aria-selected="true"],
+      [role="tab"][aria-selected="true"] {
+        background-color: ${surfaceHigh} !important;
+        color: ${onSurface} !important;
+        border-color: ${outline} !important;
+        border-bottom-color: ${surfaceMid} !important;
+      }
+
+      /* Clone URL Input Box & Monospace Code Inputs */
+      .form-control,
+      input.form-control,
+      .input-monospace,
+      input[data-autofocus],
+      input[aria-label*="Clone"],
+      input[aria-label*="clone"],
+      .input-group input {
+        background-color: ${surfaceLow} !important;
+        border: 1px solid ${outline} !important;
+        color: ${onSurface} !important;
+        outline-color: ${primary} !important;
+      }
+
+      .form-control:focus,
+      input.form-control:focus {
+        border-color: ${primary} !important;
+        box-shadow: 0 0 0 2px ${primary}33 !important;
+        color: ${onSurface} !important;
+      }
+
+      /* Action List Items inside Code Dropdown (Open with Desktop, Download ZIP, etc.) */
+      .ActionList,
+      .ActionListWrap {
+        background-color: transparent !important;
+      }
+
+      .ActionList-item,
+      .ActionList-item--sub-item,
+      .Box-row--hover-gray {
+        background-color: transparent !important;
+        color: ${onSurface} !important;
+        border-radius: 6px !important;
+      }
+
+      .ActionList-item:hover,
+      .ActionList-item--sub-item:hover,
+      .Box-row--hover-gray:hover {
+        background-color: ${surfaceHigh} !important;
+        color: ${onSurface} !important;
+      }
+
+      .ActionList-item-label,
+      .ActionList-item-description,
+      .ActionList-item-leadingVisual,
+      .ActionList-item-leadingVisual .octicon {
+        color: ${onSurface} !important;
+        fill: ${onSurface} !important;
+      }
+
+      .ActionList-item-description {
+        color: ${onSurfaceVar} !important;
+      }
+
+      /* Codespaces tab & sub-elements inside Code dropdown */
+      [data-selector="code-dropdown-contents"] p,
+      [data-selector="code-dropdown-contents"] span,
+      [data-selector="code-dropdown-contents"] a,
+      [data-selector="code-dropdown-contents"] button {
+        color: ${onSurface} !important;
+      }
+
+      [data-selector="code-dropdown-contents"] a:hover {
+        color: ${primary} !important;
+      }
+
+      /* Octicons inside Code Dropdown & Popovers */
+      .Popover .octicon,
+      .Overlay .octicon,
+      [data-selector="code-dropdown-contents"] .octicon,
+      .octicon-terminal,
+      .octicon-desktop-download,
+      .octicon-file-zip,
+      .octicon-copy,
+      .octicon-clippy {
+        color: ${onSurface} !important;
+        fill: ${onSurface} !important;
+      }
     `;
   }
 
@@ -591,10 +743,15 @@
 
     // Only synchronize platform-specific root attributes for GitHub
     if (isGitHub) {
-      const modeStr = isDark ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-color-mode', modeStr);
-      document.documentElement.setAttribute('data-dark-theme', modeStr);
-      document.documentElement.setAttribute('data-light-theme', modeStr);
+      if (isDark) {
+        document.documentElement.setAttribute('data-color-mode', 'dark');
+        document.documentElement.setAttribute('data-dark-theme', 'dark');
+        document.documentElement.removeAttribute('data-light-theme');
+      } else {
+        document.documentElement.setAttribute('data-color-mode', 'light');
+        document.documentElement.setAttribute('data-light-theme', 'light');
+        document.documentElement.removeAttribute('data-dark-theme');
+      }
     }
 
     let css = '';

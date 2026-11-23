@@ -100,6 +100,25 @@
           </div>
         </div>
 
+        <!-- Material 3 Palette Variant Selection -->
+        <div class="field-group" style="margin-top: 14px;">
+          <label for="variantSelect">Material 3 Palette Variant</label>
+          <div style="position: relative;">
+            <select id="variantSelect" style="width: 100%; padding: 10px 14px; background-color: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--radius-sm); font-family: inherit; font-size: 14px; cursor: pointer;">
+              <option value="tonal_spot">Tonal Spot (Default - Balanced & Calm)</option>
+              <option value="expressive">Expressive (Dynamic Hue Shifts & Warm Harmony)</option>
+              <option value="vibrant">Vibrant (High Chroma & Saturated Accents)</option>
+              <option value="neutral">Neutral (Subtle Low Saturation)</option>
+              <option value="fidelity">Fidelity (Matches Wallpaper Accents Precisely)</option>
+              <option value="content">Content (Soft Analogous Harmony)</option>
+              <option value="rainbow">Rainbow (Playful Multi-hue Spectrum)</option>
+              <option value="fruit_salad">Fruit Salad (Complementary High Contrast)</option>
+              <option value="monochrome">Monochrome (Pure Grayscale Minimalism)</option>
+            </select>
+          </div>
+          <p class="field-hint" id="variantHint">Follows Material 3 & Matugen color science. When connected to Caelestia/Noctalia, this auto-syncs with your desktop variant.</p>
+        </div>
+
         <!-- Wallpaper Upload Box (revealed when Wallpaper Color Extractor is active) -->
         <div class="wallpaper-upload-box" id="wallpaperUploadBox" style="display: none;">
           <label class="drop-zone" id="wallpaperDropZone">

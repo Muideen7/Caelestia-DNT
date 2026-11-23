@@ -27,6 +27,7 @@
           const t = JSON.parse(cachedStr);
           if (t.mode) root.setAttribute('data-theme', t.mode);
           if (t.transparency === false) root.setAttribute('data-transparency', 'false');
+          if (t.variant) root.setAttribute('data-variant', t.variant);
           if (t.colours) {
             let css = '';
             for (const [k, v] of Object.entries(t.colours)) {
@@ -37,6 +38,10 @@
             }
             root.style.cssText = css;
           }
+        }
+        const cachedVariant = localStorage.getItem('caelestia_theme_variant');
+        if (cachedVariant && !root.hasAttribute('data-variant')) {
+          root.setAttribute('data-variant', cachedVariant);
         }
 
         // 3. Set wallpaper immediately on DOM ready

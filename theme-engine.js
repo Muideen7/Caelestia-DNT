@@ -241,8 +241,102 @@
     return rgbToHex(r * 255, g * 255, b * 255);
   }
 
+  // --- Material 3 Color Science Variants ---
+  const M3_VARIANTS = {
+    tonal_spot: {
+      id: 'tonal_spot',
+      name: 'Tonal Spot',
+      satMult: 1.0,
+      secHueShift: 16,
+      secSatMult: 0.55,
+      tertHueShift: 60,
+      tertSatMult: 0.65,
+      neutSat: 0.12
+    },
+    expressive: {
+      id: 'expressive',
+      name: 'Expressive',
+      satMult: 1.25,
+      secHueShift: 45,
+      secSatMult: 0.85,
+      tertHueShift: 135,
+      tertSatMult: 0.90,
+      neutSat: 0.16
+    },
+    vibrant: {
+      id: 'vibrant',
+      name: 'Vibrant',
+      satMult: 1.35,
+      secHueShift: 25,
+      secSatMult: 0.95,
+      tertHueShift: 70,
+      tertSatMult: 0.95,
+      neutSat: 0.15
+    },
+    neutral: {
+      id: 'neutral',
+      name: 'Neutral',
+      satMult: 0.45,
+      secHueShift: 10,
+      secSatMult: 0.25,
+      tertHueShift: 20,
+      tertSatMult: 0.25,
+      neutSat: 0.04
+    },
+    fidelity: {
+      id: 'fidelity',
+      name: 'Fidelity',
+      satMult: 1.0,
+      secHueShift: 15,
+      secSatMult: 0.70,
+      tertHueShift: 40,
+      tertSatMult: 0.75,
+      neutSat: 0.10
+    },
+    content: {
+      id: 'content',
+      name: 'Content',
+      satMult: 0.85,
+      secHueShift: 12,
+      secSatMult: 0.60,
+      tertHueShift: 24,
+      tertSatMult: 0.60,
+      neutSat: 0.08
+    },
+    rainbow: {
+      id: 'rainbow',
+      name: 'Rainbow',
+      satMult: 1.20,
+      secHueShift: 75,
+      secSatMult: 0.85,
+      tertHueShift: 160,
+      tertSatMult: 0.90,
+      neutSat: 0.14
+    },
+    fruit_salad: {
+      id: 'fruit_salad',
+      name: 'Fruit Salad',
+      satMult: 1.30,
+      secHueShift: -50,
+      secSatMult: 0.90,
+      tertHueShift: 80,
+      tertSatMult: 0.95,
+      neutSat: 0.15
+    },
+    monochrome: {
+      id: 'monochrome',
+      name: 'Monochrome',
+      satMult: 0.0,
+      secHueShift: 0,
+      secSatMult: 0.0,
+      tertHueShift: 0,
+      tertSatMult: 0.0,
+      neutSat: 0.0
+    }
+  };
+
   // Extract dominant accent color from image via HTML5 Canvas
-  function extractPaletteFromImage(imageEl) {
+  function extractPaletteFromImage(imageEl, isDark = true, variant = 'tonal_spot') {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const width = 120;
@@ -297,7 +391,7 @@
         dominantHex = rgbToHex(avgR, avgG, avgB);
       }
 
-      const palette = generateMaterialPalette(dominantHex, true);
+      const palette = generateMaterialPalette(dominantHex, isDark, variant);
       palette._dominantHex = dominantHex;
       return palette;
     } catch (err) {
@@ -307,105 +401,118 @@
   }
 
   // Generate full harmonious Material You style tokens from a single key hex color picked from wallpaper
-  function generateMaterialPalette(keyHex, isDark = true) {
+  function generateMaterialPalette(keyHex, isDark = true, variant = 'tonal_spot') {
     const rgb = hexToRgb(keyHex);
     const [h, s] = rgbToHsl(rgb.r, rgb.g, rgb.b);
 
-    const sat = Math.max(0.35, Math.min(0.85, s));
-    const secHue = (h + 30) % 360;
-    const tertHue = (h + 60) % 360;
+    const normalizedVariant = String(variant || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
+    const vConfig = M3_VARIANTS[normalizedVariant] || M3_VARIANTS['tonal_spot'];
+
+    const isMonochrome = normalizedVariant === 'monochrome';
+    const sat = isMonochrome ? 0 : Math.max(0.15, Math.min(0.95, (s || 0.5) * vConfig.satMult));
+    const secHue = (h + vConfig.secHueShift + 360) % 360;
+    const secSat = isMonochrome ? 0 : Math.max(0.10, Math.min(0.90, sat * vConfig.secSatMult));
+    const tertHue = (h + vConfig.tertHueShift + 360) % 360;
+    const tertSat = isMonochrome ? 0 : Math.max(0.10, Math.min(0.92, sat * vConfig.tertSatMult));
+    const neutSat = isMonochrome ? 0 : vConfig.neutSat;
+
+    let palette = {};
 
     if (isDark) {
-      return {
+      palette = {
         primary: hslToRgb(h, sat, 0.78),
         onPrimary: hslToRgb(h, sat, 0.18),
         primaryContainer: hslToRgb(h, sat, 0.28),
         onPrimaryContainer: hslToRgb(h, sat, 0.92),
 
-        surface: hslToRgb(h, 0.12, 0.06),
-        onSurface: hslToRgb(h, 0.15, 0.92),
-        surfaceVariant: hslToRgb(h, 0.14, 0.16),
-        onSurfaceVariant: hslToRgb(h, 0.12, 0.74),
-        background: hslToRgb(h, 0.12, 0.06),
-        onBackground: hslToRgb(h, 0.15, 0.92),
-        surfaceDim: hslToRgb(h, 0.12, 0.06),
-        surfaceBright: hslToRgb(h, 0.12, 0.24),
+        surface: hslToRgb(h, neutSat, 0.06),
+        onSurface: hslToRgb(h, Math.min(0.15, neutSat + 0.05), 0.92),
+        surfaceVariant: hslToRgb(h, Math.min(0.18, neutSat + 0.05), 0.16),
+        onSurfaceVariant: hslToRgb(h, Math.min(0.15, neutSat + 0.03), 0.74),
+        background: hslToRgb(h, neutSat, 0.06),
+        onBackground: hslToRgb(h, Math.min(0.15, neutSat + 0.05), 0.92),
+        surfaceDim: hslToRgb(h, neutSat, 0.06),
+        surfaceBright: hslToRgb(h, neutSat, 0.24),
 
-        surfaceContainerLowest: hslToRgb(h, 0.12, 0.04),
-        surfaceContainer: hslToRgb(h, 0.12, 0.10),
-        surfaceContainerHigh: hslToRgb(h, 0.12, 0.13),
-        surfaceContainerHighest: hslToRgb(h, 0.12, 0.16),
-        surfaceContainerLow: hslToRgb(h, 0.12, 0.08),
+        surfaceContainerLowest: hslToRgb(h, neutSat, 0.04),
+        surfaceContainer: hslToRgb(h, neutSat, 0.10),
+        surfaceContainerHigh: hslToRgb(h, neutSat, 0.13),
+        surfaceContainerHighest: hslToRgb(h, neutSat, 0.16),
+        surfaceContainerLow: hslToRgb(h, neutSat, 0.08),
 
-        outline: hslToRgb(h, 0.15, 0.52),
-        outlineVariant: hslToRgb(h, 0.15, 0.28),
+        outline: hslToRgb(h, Math.min(0.20, neutSat + 0.05), 0.52),
+        outlineVariant: hslToRgb(h, Math.min(0.18, neutSat + 0.05), 0.28),
 
-        secondary: hslToRgb(secHue, sat * 0.7, 0.75),
-        onSecondary: hslToRgb(secHue, sat * 0.7, 0.18),
-        secondaryContainer: hslToRgb(secHue, sat * 0.7, 0.26),
-        onSecondaryContainer: hslToRgb(secHue, sat * 0.7, 0.90),
+        secondary: hslToRgb(secHue, secSat, 0.75),
+        onSecondary: hslToRgb(secHue, secSat, 0.18),
+        secondaryContainer: hslToRgb(secHue, secSat, 0.26),
+        onSecondaryContainer: hslToRgb(secHue, secSat, 0.90),
 
-        tertiary: hslToRgb(tertHue, sat * 0.8, 0.80),
-        onTertiary: hslToRgb(tertHue, sat * 0.8, 0.18),
-        tertiaryContainer: hslToRgb(tertHue, sat * 0.8, 0.28),
-        onTertiaryContainer: hslToRgb(tertHue, sat * 0.8, 0.92),
+        tertiary: hslToRgb(tertHue, tertSat, 0.80),
+        onTertiary: hslToRgb(tertHue, tertSat, 0.18),
+        tertiaryContainer: hslToRgb(tertHue, tertSat, 0.28),
+        onTertiaryContainer: hslToRgb(tertHue, tertSat, 0.92),
 
-        // Harmonious semantic colors derived dynamically from wallpaper hue
-        green: hslToRgb(142, sat * 0.75, 0.75),
-        success: hslToRgb(142, sat * 0.75, 0.75),
-        yellow: hslToRgb(45, sat * 0.85, 0.80),
-        peach: hslToRgb(30, sat * 0.85, 0.80),
-        error: hslToRgb(8, sat * 0.85, 0.75),
-        red: hslToRgb(8, sat * 0.85, 0.75),
-        mauve: hslToRgb(285, sat * 0.70, 0.80),
-        blue: hslToRgb(215, sat * 0.80, 0.78)
+        // Harmonious semantic colors derived dynamically according to variant
+        green: isMonochrome ? '#a8a8a8' : hslToRgb(142, sat * 0.75, 0.75),
+        success: isMonochrome ? '#a8a8a8' : hslToRgb(142, sat * 0.75, 0.75),
+        yellow: isMonochrome ? '#d4d4d4' : hslToRgb(45, sat * 0.85, 0.80),
+        peach: isMonochrome ? '#c0c0c0' : hslToRgb(30, sat * 0.85, 0.80),
+        error: isMonochrome ? '#e0e0e0' : hslToRgb(8, sat * 0.85, 0.75),
+        red: isMonochrome ? '#e0e0e0' : hslToRgb(8, sat * 0.85, 0.75),
+        mauve: isMonochrome ? '#b8b8b8' : hslToRgb(285, sat * 0.70, 0.80),
+        blue: isMonochrome ? '#cccccc' : hslToRgb(215, sat * 0.80, 0.78)
       };
     } else {
-      return {
+      palette = {
         primary: hslToRgb(h, sat, 0.40),
         onPrimary: '#ffffff',
         primaryContainer: hslToRgb(h, sat, 0.90),
         onPrimaryContainer: hslToRgb(h, sat, 0.12),
 
-        surface: hslToRgb(h, 0.08, 0.98),
-        onSurface: hslToRgb(h, 0.10, 0.12),
-        surfaceVariant: hslToRgb(h, 0.10, 0.90),
-        onSurfaceVariant: hslToRgb(h, 0.10, 0.32),
-        background: hslToRgb(h, 0.08, 0.98),
-        onBackground: hslToRgb(h, 0.10, 0.12),
-        surfaceDim: hslToRgb(h, 0.08, 0.86),
-        surfaceBright: hslToRgb(h, 0.08, 0.98),
+        surface: hslToRgb(h, neutSat, 0.98),
+        onSurface: hslToRgb(h, Math.min(0.12, neutSat + 0.04), 0.12),
+        surfaceVariant: hslToRgb(h, Math.min(0.14, neutSat + 0.04), 0.90),
+        onSurfaceVariant: hslToRgb(h, Math.min(0.12, neutSat + 0.04), 0.32),
+        background: hslToRgb(h, neutSat, 0.98),
+        onBackground: hslToRgb(h, Math.min(0.12, neutSat + 0.04), 0.12),
+        surfaceDim: hslToRgb(h, neutSat, 0.86),
+        surfaceBright: hslToRgb(h, neutSat, 0.98),
 
-        surfaceContainerLowest: hslToRgb(h, 0.08, 1.0),
-        surfaceContainer: hslToRgb(h, 0.08, 0.94),
-        surfaceContainerHigh: hslToRgb(h, 0.08, 0.92),
-        surfaceContainerHighest: hslToRgb(h, 0.08, 0.90),
-        surfaceContainerLow: hslToRgb(h, 0.08, 0.96),
+        surfaceContainerLowest: hslToRgb(h, neutSat, 1.0),
+        surfaceContainer: hslToRgb(h, neutSat, 0.94),
+        surfaceContainerHigh: hslToRgb(h, neutSat, 0.92),
+        surfaceContainerHighest: hslToRgb(h, neutSat, 0.90),
+        surfaceContainerLow: hslToRgb(h, neutSat, 0.96),
 
-        outline: hslToRgb(h, 0.10, 0.50),
-        outlineVariant: hslToRgb(h, 0.10, 0.78),
+        outline: hslToRgb(h, Math.min(0.12, neutSat + 0.04), 0.50),
+        outlineVariant: hslToRgb(h, Math.min(0.12, neutSat + 0.04), 0.78),
 
-        secondary: hslToRgb(secHue, sat * 0.7, 0.42),
+        secondary: hslToRgb(secHue, secSat, 0.42),
         onSecondary: '#ffffff',
-        secondaryContainer: hslToRgb(secHue, sat * 0.7, 0.90),
-        onSecondaryContainer: hslToRgb(secHue, sat * 0.7, 0.14),
+        secondaryContainer: hslToRgb(secHue, secSat, 0.90),
+        onSecondaryContainer: hslToRgb(secHue, secSat, 0.14),
 
-        tertiary: hslToRgb(tertHue, sat * 0.8, 0.42),
+        tertiary: hslToRgb(tertHue, tertSat, 0.42),
         onTertiary: '#ffffff',
-        tertiaryContainer: hslToRgb(tertHue, sat * 0.8, 0.92),
-        onTertiaryContainer: hslToRgb(tertHue, sat * 0.8, 0.14),
+        tertiaryContainer: hslToRgb(tertHue, tertSat, 0.92),
+        onTertiaryContainer: hslToRgb(tertHue, tertSat, 0.14),
 
-        // Harmonious semantic colors derived dynamically from wallpaper hue (Light mode)
-        green: hslToRgb(142, sat * 0.75, 0.35),
-        success: hslToRgb(142, sat * 0.75, 0.35),
-        yellow: hslToRgb(45, sat * 0.85, 0.40),
-        peach: hslToRgb(30, sat * 0.85, 0.45),
-        error: hslToRgb(8, sat * 0.85, 0.45),
-        red: hslToRgb(8, sat * 0.85, 0.45),
-        mauve: hslToRgb(285, sat * 0.70, 0.45),
-        blue: hslToRgb(215, sat * 0.80, 0.40)
+        // Harmonious semantic colors derived dynamically according to variant (Light mode)
+        green: isMonochrome ? '#404040' : hslToRgb(142, sat * 0.75, 0.35),
+        success: isMonochrome ? '#404040' : hslToRgb(142, sat * 0.75, 0.35),
+        yellow: isMonochrome ? '#505050' : hslToRgb(45, sat * 0.85, 0.40),
+        peach: isMonochrome ? '#4a4a4a' : hslToRgb(30, sat * 0.85, 0.45),
+        error: isMonochrome ? '#383838' : hslToRgb(8, sat * 0.85, 0.45),
+        red: isMonochrome ? '#383838' : hslToRgb(8, sat * 0.85, 0.45),
+        mauve: isMonochrome ? '#454545' : hslToRgb(285, sat * 0.70, 0.45),
+        blue: isMonochrome ? '#3d3d3d' : hslToRgb(215, sat * 0.80, 0.40)
       };
     }
+
+    palette._variant = vConfig.id;
+    palette._variantName = vConfig.name;
+    return palette;
   }
 
   // Apply colors to document root
@@ -421,6 +528,7 @@
 
   global.CaelestiaThemeEngine = {
     PRESETS,
+    M3_VARIANTS,
     rgbToHex,
     hexToRgb,
     rgbToHsl,

@@ -68,8 +68,16 @@
       const root = document.documentElement;
 
       const mode = theme.mode || 'dark';
+      const variant = (theme.variant || localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
       root.setAttribute('data-theme', mode);
       root.setAttribute('data-transparency', theme.transparency === false ? 'false' : 'true');
+      root.setAttribute('data-variant', variant);
+
+      const variantSelectEl = document.getElementById('variantSelect');
+      if (variantSelectEl) {
+        variantSelectEl.value = variant;
+      }
+      localStorage.setItem('caelestia_theme_variant', variant);
 
       if (theme.colours) {
         for (const [key, rawVal] of Object.entries(theme.colours)) {
@@ -259,6 +267,54 @@
     });
   });
 
+  // --- 4B. Material 3 Palette Variant Controller ---
+  const variantSelect = document.getElementById('variantSelect');
+  const savedVariant = localStorage.getItem('caelestia_theme_variant') || 'tonal_spot';
+  if (variantSelect) {
+    variantSelect.value = savedVariant;
+    variantSelect.addEventListener('change', () => {
+      const newVariant = variantSelect.value;
+      localStorage.setItem('caelestia_theme_variant', newVariant);
+      document.documentElement.setAttribute('data-variant', newVariant);
+
+      const currentSource = localStorage.getItem('caelestia_theme_source') || 'caelestia-dynamic';
+      if (currentSource === 'wallpaper-upload') {
+        const savedWallpaper = localStorage.getItem('caelestia_custom_wallpaper_data');
+        if (savedWallpaper && engine?.extractPaletteFromImage) {
+          const img = new Image();
+          img.onload = () => {
+            const isDark = (localStorage.getItem('caelestia_theme_mode') || 'dark') === 'dark';
+            const palette = engine.extractPaletteFromImage(img, isDark, newVariant);
+            localStorage.setItem('caelestia_custom_palette', JSON.stringify(palette));
+            engine.applyPaletteToRoot(palette);
+            renderSwatches(palette);
+            if (chrome?.storage?.local) {
+              chrome.storage.local.set({
+                caelestia_theme: {
+                  name: 'wallpaper-extracted',
+                  desktop: 'wallpaper-upload',
+                  mode: isDark ? 'dark' : 'light',
+                  variant: newVariant,
+                  transparency: true,
+                  colours: palette,
+                  _dominantHex: palette._dominantHex
+                },
+                caelestia_theme_variant: newVariant,
+                caelestia_custom_palette: palette
+              });
+            }
+          };
+          img.src = savedWallpaper;
+        }
+      } else if (chrome?.storage?.local) {
+        chrome.storage.local.set({ caelestia_theme_variant: newVariant });
+      }
+
+      const variantName = variantSelect.options[variantSelect.selectedIndex]?.text.split(' (')[0] || newVariant;
+      showToast(`Material 3 variant: ${variantName}`);
+    });
+  }
+
   // Render extracted swatches in preview bar
   function renderSwatches(palette) {
     if (!extractedSwatches || !palette) return;
@@ -314,8 +370,9 @@
       const sourceDataUrl = e.target.result;
       const img = new Image();
       img.onload = () => {
-        // Extract palette
-        const palette = engine.extractPaletteFromImage(img);
+        // Extract palette with selected M3 variant
+        const currentVariant = localStorage.getItem('caelestia_theme_variant') || 'tonal_spot';
+        const palette = engine.extractPaletteFromImage(img, true, currentVariant);
         let previewDataUrl = sourceDataUrl;
         try {
           previewDataUrl = makeWallpaperPreview(img);
@@ -340,6 +397,7 @@
               name: 'wallpaper-extracted',
               desktop: 'wallpaper-upload',
               mode: 'dark',
+              variant: currentVariant,
               transparency: true,
               colours: palette,
               _dominantHex: palette._dominantHex
@@ -516,7 +574,15 @@
         const comp = info.compositor || 'Compositor';
         const tilingTag = info.is_tiling ? ' • Tiling' : '';
         const wpTag = info.wallpaper ? ' • Wallpaper Linked' : '';
-        desktopStatusText.textContent = `Connected: ${de} (${comp}${tilingTag})${wpTag} • Mode: ${(info.mode || 'dark').toUpperCase()}`;
+        const variantTag = info.variant ? ` • Variant: ${info.variant.toUpperCase()}` : '';
+        desktopStatusText.textContent = `Connected: ${de} (${comp}${tilingTag})${wpTag} • Mode: ${(info.mode || 'dark').toUpperCase()}${variantTag}`;
+
+        if (info.variant && variantSelect) {
+          const v = info.variant.toLowerCase().replace(/[-\s]/g, '_');
+          variantSelect.value = v;
+          localStorage.setItem('caelestia_theme_variant', v);
+          document.documentElement.setAttribute('data-variant', v);
+        }
       } else {
         desktopStatusText.textContent = 'Bridge Idle: Run ./caelestia-bridge.py or ./install-native-host.sh for live sync.';
       }

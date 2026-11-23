@@ -53,20 +53,23 @@
     try {
       const root = document.documentElement;
       const mode = theme.mode || 'dark';
+      const variant = (theme.variant || localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
       root.setAttribute('data-theme', mode);
       root.setAttribute('data-transparency', theme.transparency === false ? 'false' : 'true');
+      root.setAttribute('data-variant', variant);
 
       if (themeModeEl) {
         themeModeEl.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
       }
       if (themeNameEl) {
         let name = theme.name || 'Dynamic';
+        const formattedVariant = variant.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         if (theme.desktop === 'noctalia') {
-          themeNameEl.textContent = name;
+          themeNameEl.textContent = `${name} (${formattedVariant})`;
         } else if (theme.desktop === 'caelestia') {
-          themeNameEl.textContent = `Caelestia ${name.charAt(0).toUpperCase() + name.slice(1)}`;
+          themeNameEl.textContent = `Caelestia ${name.charAt(0).toUpperCase() + name.slice(1)} (${formattedVariant})`;
         } else {
-          themeNameEl.textContent = name;
+          themeNameEl.textContent = `${name} (${formattedVariant})`;
         }
       }
 
@@ -94,22 +97,24 @@
           const probe = new Image();
           probe.crossOrigin = 'anonymous';
           probe.onload = () => {
-            const extracted = engine.extractPaletteFromImage(probe, mode !== 'light');
+            const extracted = engine.extractPaletteFromImage(probe, mode !== 'light', variant);
             if (extracted && engine.applyPaletteToRoot) {
               engine.applyPaletteToRoot(extracted, root);
               if (chrome?.storage?.local) {
-                chrome.storage.local.set({ caelestia_theme: { ...theme, colours: extracted } });
+                chrome.storage.local.set({ caelestia_theme: { ...theme, variant, colours: extracted } });
               }
               try {
                 localStorage.setItem('caelestia_cached_theme', JSON.stringify({
                   colours: extracted,
                   mode: mode,
+                  variant: variant,
                   name: theme.name,
                   desktop: theme.desktop,
                   transparency: theme.transparency,
                   wallpaper_url: resolvedWp,
                   username: theme.username
                 }));
+                localStorage.setItem('caelestia_theme_variant', variant);
               } catch (_) {}
             }
           };
@@ -122,12 +127,14 @@
         localStorage.setItem('caelestia_cached_theme', JSON.stringify({
           colours: theme.colours,
           mode: mode,
+          variant: variant,
           name: theme.name,
           desktop: theme.desktop,
           transparency: theme.transparency,
           wallpaper_url: wpUrl,
           username: theme.username
         }));
+        localStorage.setItem('caelestia_theme_variant', variant);
         if (wpUrl) {
           localStorage.setItem('caelestia_cached_wallpaper', wpUrl);
         }
@@ -162,12 +169,15 @@
         try {
           const colours = JSON.parse(customPaletteRaw);
           const isDark = (localStorage.getItem('caelestia_theme_mode') || 'dark') === 'dark';
+          const variant = (localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
           lastThemeJsonStr = '';
           document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
           document.documentElement.setAttribute('data-transparency', 'true');
+          document.documentElement.setAttribute('data-variant', variant);
           if (engine?.applyPaletteToRoot) engine.applyPaletteToRoot(colours);
           if (themeModeEl) themeModeEl.textContent = isDark ? 'Dark' : 'Light';
-          if (themeNameEl) themeNameEl.textContent = 'Wallpaper';
+          const formattedVariant = variant.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+          if (themeNameEl) themeNameEl.textContent = `Wallpaper (${formattedVariant})`;
           if (customWallpaper) setWallpaper(customWallpaper);
           return;
         } catch (e) {
