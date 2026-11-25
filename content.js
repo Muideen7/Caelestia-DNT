@@ -902,6 +902,152 @@
     `;
   }
 
+  function buildGoogleM3CSS(colors, isDark) {
+    const t = resolveThemeTokens(colors, isDark);
+    const {
+      bg, surface, surfaceLow, surfaceMid, surfaceHigh, surfaceHighest,
+      onSurface, onSurfaceVar, outline,
+      primary, onPrimary, primContainer, onPrimContainer,
+      secondary, onSecondary, secContainer, onSecContainer,
+      tertiary, onTertiary, tertContainer, onTertContainer,
+      error
+    } = t;
+    const onError = getHex(colors.onError) || onPrimary;
+    const surfaceLowest = getHex(colors.surfaceContainerLowest) || (isDark ? bg : '#ffffff');
+    const surfaceDim = getHex(colors.surfaceDim) || surfaceMid;
+    const surfaceBright = getHex(colors.surfaceBright) || surface;
+    const outlineStrong = getHex(colors.outline) || outline;
+
+    return `
+      /* --- Google Material 3 & Workspace Caelestia Dynamic Styling --- */
+      :root, html, body {
+        color-scheme: ${isDark ? 'dark' : 'light'} !important;
+
+        /* Standard Material Web (--md-sys-color-*) */
+        --md-sys-color-background: ${bg} !important;
+        --md-sys-color-on-background: ${onSurface} !important;
+        --md-sys-color-surface: ${surface} !important;
+        --md-sys-color-surface-dim: ${surfaceDim} !important;
+        --md-sys-color-surface-bright: ${surfaceBright} !important;
+        --md-sys-color-surface-container-lowest: ${surfaceLowest} !important;
+        --md-sys-color-surface-container-low: ${surfaceLow} !important;
+        --md-sys-color-surface-container: ${surfaceMid} !important;
+        --md-sys-color-surface-container-high: ${surfaceHigh} !important;
+        --md-sys-color-surface-container-highest: ${surfaceHighest} !important;
+        --md-sys-color-on-surface: ${onSurface} !important;
+        --md-sys-color-surface-variant: ${surfaceHigh} !important;
+        --md-sys-color-on-surface-variant: ${onSurfaceVar} !important;
+        --md-sys-color-outline: ${outlineStrong} !important;
+        --md-sys-color-outline-variant: ${outline} !important;
+        --md-sys-color-primary: ${primary} !important;
+        --md-sys-color-on-primary: ${onPrimary} !important;
+        --md-sys-color-primary-container: ${primContainer} !important;
+        --md-sys-color-on-primary-container: ${onPrimContainer} !important;
+        --md-sys-color-secondary: ${secondary} !important;
+        --md-sys-color-on-secondary: ${onSecondary} !important;
+        --md-sys-color-secondary-container: ${secContainer} !important;
+        --md-sys-color-on-secondary-container: ${onSecContainer} !important;
+        --md-sys-color-tertiary: ${tertiary} !important;
+        --md-sys-color-on-tertiary: ${onTertiary} !important;
+        --md-sys-color-tertiary-container: ${tertContainer} !important;
+        --md-sys-color-on-tertiary-container: ${onTertContainer} !important;
+        --md-sys-color-error: ${error} !important;
+        --md-sys-color-on-error: ${onError} !important;
+
+        /* Google Material 3 (--gm3-sys-color-*) */
+        --gm3-sys-color-background: ${bg} !important;
+        --gm3-sys-color-on-background: ${onSurface} !important;
+        --gm3-sys-color-surface: ${surface} !important;
+        --gm3-sys-color-surface-dim: ${surfaceDim} !important;
+        --gm3-sys-color-surface-bright: ${surfaceBright} !important;
+        --gm3-sys-color-surface-container-lowest: ${surfaceLowest} !important;
+        --gm3-sys-color-surface-container-low: ${surfaceLow} !important;
+        --gm3-sys-color-surface-container: ${surfaceMid} !important;
+        --gm3-sys-color-surface-container-high: ${surfaceHigh} !important;
+        --gm3-sys-color-surface-container-highest: ${surfaceHighest} !important;
+        --gm3-sys-color-on-surface: ${onSurface} !important;
+        --gm3-sys-color-surface-variant: ${surfaceHigh} !important;
+        --gm3-sys-color-on-surface-variant: ${onSurfaceVar} !important;
+        --gm3-sys-color-outline: ${outlineStrong} !important;
+        --gm3-sys-color-outline-variant: ${outline} !important;
+        --gm3-sys-color-primary: ${primary} !important;
+        --gm3-sys-color-on-primary: ${onPrimary} !important;
+        --gm3-sys-color-primary-container: ${primContainer} !important;
+        --gm3-sys-color-on-primary-container: ${onPrimContainer} !important;
+        --gm3-sys-color-secondary: ${secondary} !important;
+        --gm3-sys-color-on-secondary: ${onSecondary} !important;
+        --gm3-sys-color-secondary-container: ${secContainer} !important;
+        --gm3-sys-color-on-secondary-container: ${onSecContainer} !important;
+        --gm3-sys-color-tertiary: ${tertiary} !important;
+        --gm3-sys-color-on-tertiary: ${onTertiary} !important;
+        --gm3-sys-color-tertiary-container: ${tertContainer} !important;
+        --gm3-sys-color-on-tertiary-container: ${onTertContainer} !important;
+        --gm3-sys-color-error: ${error} !important;
+        --gm3-sys-color-on-error: ${onError} !important;
+
+        /* Google Drive / Workspace design tokens (--dt-*) */
+        --dt-background: ${bg} !important;
+        --dt-surface: ${surface} !important;
+        --dt-surface-variant: ${surfaceHigh} !important;
+        --dt-surface-container-lowest: ${surfaceLowest} !important;
+        --dt-surface-container-low: ${surfaceLow} !important;
+        --dt-surface-container: ${surfaceMid} !important;
+        --dt-surface-container-high: ${surfaceHigh} !important;
+        --dt-surface-container-highest: ${surfaceHighest} !important;
+        --dt-on-surface: ${onSurface} !important;
+        --dt-on-surface-variant: ${onSurfaceVar} !important;
+        --dt-primary: ${primary} !important;
+        --dt-on-primary: ${onPrimary} !important;
+        --dt-primary-container: ${primContainer} !important;
+        --dt-on-primary-container: ${onPrimContainer} !important;
+        --dt-secondary-container: ${secContainer} !important;
+        --dt-on-secondary-container: ${onSecContainer} !important;
+        --dt-outline: ${outlineStrong} !important;
+        --dt-outline-variant: ${outline} !important;
+      }
+
+      html, body {
+        background-color: ${bg} !important;
+        color: ${onSurface} !important;
+      }
+
+      /* Shared Google App Bar / Header & Navigation Chrome */
+      header#gb,
+      #gb .gb_Qd,
+      #gb .gb_Td,
+      c-wiz > header,
+      [role="banner"] {
+        background-color: ${surfaceLow} !important;
+        color: ${onSurface} !important;
+      }
+
+      /* Google Workspace Search Bars */
+      form[role="search"],
+      #gb form[role="search"] > div,
+      input[aria-label*="Search" i] {
+        background-color: ${surfaceMid} !important;
+        color: ${onSurface} !important;
+      }
+
+      /* Menus, Dialogs & Popovers */
+      [role="menu"],
+      [role="listbox"],
+      [role="dialog"],
+      div[aria-modal="true"] {
+        background-color: ${surfaceMid} !important;
+        color: ${onSurface} !important;
+        border-color: ${outline} !important;
+      }
+
+      /* Preserve Google Docs / Sheets / Slides document paper & canvases */
+      .kix-page-paginated,
+      .kix-canvas-tile-content,
+      .punch-viewer-content {
+        background-color: #ffffff !important;
+      }
+    `;
+  }
+
   function applyCaelestiaTheme(theme) {
     if (!theme || !theme.colours) return;
 
@@ -909,10 +1055,9 @@
     const isYouTube = hostname.includes('youtube.com');
     const isGitHub = hostname.includes('github.com');
     const isReddit = hostname.includes('reddit.com');
+    const isGoogleM3 = hostname === 'google.com' || hostname.endsWith('.google.com');
 
-    // Strictly limit color injection to curated platforms (YouTube, GitHub, Reddit)
-    // All other sites (Google Search, Gemini, etc.) retain their native colors completely untouched
-    if (!isYouTube && !isGitHub && !isReddit) {
+    if (!isYouTube && !isGitHub && !isReddit && !isGoogleM3) {
       const existing = document.getElementById(STYLE_ID);
       if (existing) existing.remove();
       return;
@@ -958,6 +1103,8 @@
       css = buildGitHubCSS(colors, isDark);
     } else if (isReddit) {
       css = buildRedditCSS(colors, isDark);
+    } else if (isGoogleM3) {
+      css = buildGoogleM3CSS(colors, isDark);
     }
 
     if (!css) return;

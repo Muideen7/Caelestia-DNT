@@ -13,7 +13,8 @@
     "http://127.0.0.1:39123/*",
     "*://*.youtube.com/*",
     "*://*.github.com/*",
-    "*://*.reddit.com/*"
+    "*://*.reddit.com/*",
+    "*://*.google.com/*"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -30,7 +31,8 @@
       "matches": [
         "*://*.youtube.com/*",
         "*://*.github.com/*",
-        "*://*.reddit.com/*"
+        "*://*.reddit.com/*",
+        "*://*.google.com/*"
       ],
       "js": [
         "content.js"
