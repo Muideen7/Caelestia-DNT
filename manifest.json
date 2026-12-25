@@ -29,7 +29,6 @@
     {
       "matches": [
         "*://*.youtube.com/*",
-        "*://*.github.com/*",
         "*://*.wikipedia.org/*",
         "*://*.mozilla.org/*",
         "*://*.stackoverflow.com/*",

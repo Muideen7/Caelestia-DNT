@@ -7,6 +7,27 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   }
 
+  function isDarkOrGreyBackground() {
+    try {
+      const targets = [document.body, document.documentElement].filter(Boolean);
+      for (const el of targets) {
+        const bg = getComputedStyle(el).backgroundColor;
+        const match = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!match) continue;
+        const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
+        if (alpha < 0.1) continue;
+        const r = parseInt(match[1], 10) / 255;
+        const g = parseInt(match[2], 10) / 255;
+        const b = parseInt(match[3], 10) / 255;
+        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        // Skip sites whose default background is already dark or grey
+        if (luminance < 0.45) return true;
+        return false;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function applyColorScheme() {
     const isDark = resolveIsDark();
     const host = window.location.hostname.toLowerCase();
@@ -25,23 +46,11 @@
       return;
     }
 
-    // 2. GitHub native color-mode attributes
-    if (host === 'github.com' || host.endsWith('.github.com')) {
-      root.setAttribute('data-color-mode', isDark ? 'dark' : 'light');
-      if (isDark) {
-        root.setAttribute('data-dark-theme', 'dark');
-        root.removeAttribute('data-light-theme');
-      } else {
-        root.setAttribute('data-light-theme', 'light');
-        root.removeAttribute('data-dark-theme');
-      }
-      root.style.colorScheme = isDark ? 'dark' : 'light';
-      return;
-    }
-
-    // 3. Other sites: toggle ONLY if the page natively declares both light & dark color-scheme support
+    // 2. Other sites: toggle ONLY if the page natively declares both light & dark
+    // color-scheme support AND is not already dark/grey by default
     const checkAndApply = () => {
       try {
+        if (isDarkOrGreyBackground()) return;
         const declared = (getComputedStyle(root).colorScheme || '').toLowerCase();
         const metaScheme = document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')?.toLowerCase() || '';
         const supportsBoth =

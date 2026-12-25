@@ -39,7 +39,7 @@ To provide optional New Tab features, the extension makes direct requests from y
 
 ## 3. Website Theme Synchronization (`content.js`)
 
-On supported websites (`youtube.com`, `github.com`, `wikipedia.org`, `mozilla.org`, `stackoverflow.com`, `archlinux.org`, `google.com`), Caelestia-DNT checks your browser's local `prefers-color-scheme` setting and updates native page theme attributes (`dark`, `data-color-mode`, `colorScheme`) so the site matches your system light/dark mode.
+On supported websites (`youtube.com`, `wikipedia.org`, `mozilla.org`, `stackoverflow.com`, `archlinux.org`, `google.com`), Caelestia-DNT checks your browser's local `prefers-color-scheme` setting and updates native page theme attributes (`dark`, `colorScheme`) so the site matches your system light/dark mode (skipping sites that are already dark or grey by default).
 
 - The extension does **not** read, collect, modify, or transmit page content, form inputs, credentials, or browsing history.
 
