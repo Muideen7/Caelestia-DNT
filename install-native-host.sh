@@ -7,6 +7,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOST_SCRIPT="$SCRIPT_DIR/caelestia-native-host.py"
 HOST_NAME="com.caelestia.dnt"
+EXT_ID="${1:-${CAELESTIA_EXT_ID:-}}"
+
+if [[ ! "$EXT_ID" =~ ^[a-p]{32}$ ]]; then
+  echo "Usage: $0 <32-char-chromium-extension-id>" >&2
+  echo "Or set CAELESTIA_EXT_ID=<id> (found at chrome://extensions)." >&2
+  exit 1
+fi
 
 chmod +x "$HOST_SCRIPT"
 chmod +x "$SCRIPT_DIR/caelestia-bridge.py"
@@ -28,7 +35,7 @@ MANIFEST_CONTENT=$(cat <<EOF
   "path": "$HOST_SCRIPT",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://*/*"
+    "chrome-extension://$EXT_ID/"
   ]
 }
 EOF

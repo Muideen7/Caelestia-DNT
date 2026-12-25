@@ -29,14 +29,19 @@ except Exception as e:
     bridge = None
 
 
+MAX_MESSAGE_BYTES = 1024 * 1024  # 1 MiB safety limit
+
+
 def read_message():
     """Read a native message from standard input (4-byte length prefix)."""
     raw_length = sys.stdin.buffer.read(4)
     if not raw_length or len(raw_length) < 4:
         return None
     message_length = struct.unpack("@I", raw_length)[0]
+    if message_length == 0 or message_length > MAX_MESSAGE_BYTES:
+        raise ValueError(f"Invalid native message length: {message_length}")
     raw_message = sys.stdin.buffer.read(message_length)
-    if not raw_message:
+    if not raw_message or len(raw_message) != message_length:
         return None
     return json.loads(raw_message.decode("utf-8"))
 

@@ -6,16 +6,34 @@
   // --- 1. Dynamic Theme Loading & Engine ---
   const engine = window.CaelestiaThemeEngine;
 
+  function detectSystemMode() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function resolveColoursForSystemMode(colours, sourceMode, targetMode, variant) {
+    if (!colours) return null;
+    if (!sourceMode || sourceMode === targetMode) return colours;
+    const seedHex = colours._dominantHex || colours.primary;
+    if (seedHex && engine?.generateMaterialPalette) {
+      return engine.generateMaterialPalette(seedHex, targetMode === 'dark', variant);
+    }
+    return null;
+  }
+
   async function loadTheme() {
     const themeSource = localStorage.getItem('caelestia_theme_source') || 'caelestia-dynamic';
+    const mode = detectSystemMode();
+    const isDark = mode === 'dark';
+    const savedVariant = (localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
 
     if (themeSource === 'preset') {
       const presetKey = localStorage.getItem('caelestia_theme_preset') || 'caelestia-violet';
       const preset = engine?.PRESETS?.[presetKey];
       if (preset) {
-        document.documentElement.setAttribute('data-theme', preset.mode || 'dark');
+        const colours = resolveColoursForSystemMode(preset.colours, preset.mode || 'dark', mode, savedVariant) || preset.colours;
+        document.documentElement.setAttribute('data-theme', mode);
         document.documentElement.setAttribute('data-transparency', 'true');
-        engine.applyPaletteToRoot(preset.colours);
+        engine.applyPaletteToRoot(colours);
       }
       return;
     }
@@ -24,8 +42,12 @@
       const savedPaletteStr = localStorage.getItem('caelestia_custom_palette');
       if (savedPaletteStr) {
         try {
-          const palette = JSON.parse(savedPaletteStr);
-          document.documentElement.setAttribute('data-theme', 'dark');
+          const savedPalette = JSON.parse(savedPaletteStr);
+          const seedHex = savedPalette._dominantHex || savedPalette.primary;
+          const palette = (seedHex && engine?.generateMaterialPalette)
+            ? engine.generateMaterialPalette(seedHex, isDark, savedVariant)
+            : savedPalette;
+          document.documentElement.setAttribute('data-theme', mode);
           document.documentElement.setAttribute('data-transparency', 'true');
           engine.applyPaletteToRoot(palette);
           return;
@@ -67,8 +89,7 @@
       if (!theme) return;
       const root = document.documentElement;
 
-      const mode = theme.mode || 'dark';
-      const variant = (theme.variant || localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
+      const variant = (theme.variant || savedVariant).toLowerCase().replace(/[-\s]/g, '_');
       root.setAttribute('data-theme', mode);
       root.setAttribute('data-transparency', theme.transparency === false ? 'false' : 'true');
       root.setAttribute('data-variant', variant);
@@ -79,8 +100,9 @@
       }
       localStorage.setItem('caelestia_theme_variant', variant);
 
-      if (theme.colours) {
-        for (const [key, rawVal] of Object.entries(theme.colours)) {
+      const resolvedColours = resolveColoursForSystemMode(theme.colours, theme.mode, mode, variant);
+      if (resolvedColours) {
+        for (const [key, rawVal] of Object.entries(resolvedColours)) {
           if (typeof rawVal !== 'string') continue;
           const hex = rawVal.startsWith('#') ? rawVal : `#${rawVal}`;
           root.style.setProperty(`--md-sys-color-${camelToKebab(key)}`, hex);
@@ -96,6 +118,12 @@
   }
 
   loadTheme();
+
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      loadTheme();
+    });
+  }
 
   // --- 2. Element References ---
   const displayNameInput = document.getElementById('displayNameInput');
@@ -260,8 +288,11 @@
       updateThemeSourceUI('preset');
 
       if (preset) {
-        document.documentElement.setAttribute('data-theme', preset.mode || 'dark');
-        engine.applyPaletteToRoot(preset.colours);
+        const mode = detectSystemMode();
+        const variant = (localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
+        const colours = resolveColoursForSystemMode(preset.colours, preset.mode || 'dark', mode, variant) || preset.colours;
+        document.documentElement.setAttribute('data-theme', mode);
+        engine.applyPaletteToRoot(colours);
         showToast(`Theme set to ${preset.name}`);
       }
     });
@@ -283,7 +314,7 @@
         if (savedWallpaper && engine?.extractPaletteFromImage) {
           const img = new Image();
           img.onload = () => {
-            const isDark = (localStorage.getItem('caelestia_theme_mode') || 'dark') === 'dark';
+            const isDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : true;
             const palette = engine.extractPaletteFromImage(img, isDark, newVariant);
             localStorage.setItem('caelestia_custom_palette', JSON.stringify(palette));
             engine.applyPaletteToRoot(palette);
@@ -318,7 +349,7 @@
   // Render extracted swatches in preview bar
   function renderSwatches(palette) {
     if (!extractedSwatches || !palette) return;
-    extractedSwatches.innerHTML = '';
+    extractedSwatches.replaceChildren();
     const sampleKeys = ['primary', 'secondary', 'tertiary', 'surfaceVariant', 'outline'];
     sampleKeys.forEach((k) => {
       if (palette[k]) {
@@ -370,9 +401,11 @@
       const sourceDataUrl = e.target.result;
       const img = new Image();
       img.onload = () => {
-        // Extract palette with selected M3 variant
+        // Extract palette with selected M3 variant matching current system theme
         const currentVariant = localStorage.getItem('caelestia_theme_variant') || 'tonal_spot';
-        const palette = engine.extractPaletteFromImage(img, true, currentVariant);
+        const mode = detectSystemMode();
+        const isDark = mode === 'dark';
+        const palette = engine.extractPaletteFromImage(img, isDark, currentVariant);
         let previewDataUrl = sourceDataUrl;
         try {
           previewDataUrl = makeWallpaperPreview(img);
@@ -382,7 +415,7 @@
 
         // Save palette & thumbnail
         localStorage.setItem('caelestia_theme_source', 'wallpaper-upload');
-        localStorage.setItem('caelestia_theme_mode', 'dark');
+        localStorage.setItem('caelestia_theme_mode', mode);
         localStorage.setItem('caelestia_custom_palette', JSON.stringify(palette));
         try {
           localStorage.setItem('caelestia_custom_wallpaper_data', previewDataUrl);
@@ -396,7 +429,7 @@
             caelestia_theme: {
               name: 'wallpaper-extracted',
               desktop: 'wallpaper-upload',
-              mode: 'dark',
+              mode: mode,
               variant: currentVariant,
               transparency: true,
               colours: palette,
@@ -410,7 +443,7 @@
         }
 
         // Apply immediately
-        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
         document.documentElement.setAttribute('data-transparency', 'true');
         engine.applyPaletteToRoot(palette);
 
@@ -476,7 +509,7 @@
       localStorage.setItem('caelestia_theme_source', 'caelestia-dynamic');
 
       if (wallpaperPreviewBar) wallpaperPreviewBar.style.display = 'none';
-      if (extractedSwatches) extractedSwatches.innerHTML = '';
+      if (extractedSwatches) extractedSwatches.replaceChildren();
       if (wallpaperFileInput) wallpaperFileInput.value = '';
 
       const dynamicRadio = document.getElementById('themeSourceDynamic');

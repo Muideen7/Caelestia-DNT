@@ -48,11 +48,34 @@
     probe.src = url;
   }
 
+  function detectSystemMode() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function clearThemeTokens(root) {
+    for (let i = root.style.length - 1; i >= 0; i--) {
+      const prop = root.style[i];
+      if (prop.startsWith('--md-sys-color-')) {
+        root.style.removeProperty(prop);
+      }
+    }
+  }
+
+  function resolveColoursForSystemMode(colours, sourceMode, targetMode, variant) {
+    if (!colours) return null;
+    if (!sourceMode || sourceMode === targetMode) return colours;
+    const seedHex = colours._dominantHex || colours.primary;
+    if (seedHex && engine?.generateMaterialPalette) {
+      return engine.generateMaterialPalette(seedHex, targetMode === 'dark', variant);
+    }
+    return null;
+  }
+
   function applyTheme(theme, fromBridge = false) {
     if (!theme) return;
     try {
       const root = document.documentElement;
-      const mode = theme.mode || 'dark';
+      const mode = detectSystemMode();
       const variant = (theme.variant || localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
       root.setAttribute('data-theme', mode);
       root.setAttribute('data-transparency', theme.transparency === false ? 'false' : 'true');
@@ -78,12 +101,15 @@
         if (typeof updateClock === 'function') updateClock();
       }
 
-      if (theme.colours) {
-        for (const [key, rawVal] of Object.entries(theme.colours)) {
+      const resolvedColours = resolveColoursForSystemMode(theme.colours, theme.mode, mode, variant);
+      if (resolvedColours) {
+        for (const [key, rawVal] of Object.entries(resolvedColours)) {
           if (typeof rawVal !== 'string') continue;
           const hex = rawVal.startsWith('#') ? rawVal : `#${rawVal}`;
           root.style.setProperty(`--md-sys-color-${camelToKebab(key)}`, hex);
         }
+      } else {
+        clearThemeTokens(root);
       }
 
       const wpUrl = theme.wallpaper_url || theme.wallpaper;
@@ -125,7 +151,7 @@
       // Persist to localStorage for 0ms instant display on subsequent new tabs
       try {
         localStorage.setItem('caelestia_cached_theme', JSON.stringify({
-          colours: theme.colours,
+          colours: resolvedColours || theme.colours,
           mode: mode,
           variant: variant,
           name: theme.name,
@@ -167,11 +193,16 @@
       const customWallpaper = localStorage.getItem('caelestia_custom_wallpaper_data');
       if (customPaletteRaw) {
         try {
-          const colours = JSON.parse(customPaletteRaw);
-          const isDark = (localStorage.getItem('caelestia_theme_mode') || 'dark') === 'dark';
+          const savedColours = JSON.parse(customPaletteRaw);
+          const mode = detectSystemMode();
+          const isDark = mode === 'dark';
           const variant = (localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
+          const seedHex = savedColours._dominantHex || savedColours.primary;
+          const colours = (seedHex && engine?.generateMaterialPalette)
+            ? engine.generateMaterialPalette(seedHex, isDark, variant)
+            : savedColours;
           lastThemeJsonStr = '';
-          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', mode);
           document.documentElement.setAttribute('data-transparency', 'true');
           document.documentElement.setAttribute('data-variant', variant);
           if (engine?.applyPaletteToRoot) engine.applyPaletteToRoot(colours);
@@ -191,11 +222,14 @@
       const presetKey = localStorage.getItem('caelestia_theme_preset') || 'caelestia-violet';
       const preset = engine?.PRESETS?.[presetKey];
       if (preset) {
+        const mode = detectSystemMode();
+        const variant = (localStorage.getItem('caelestia_theme_variant') || 'tonal_spot').toLowerCase().replace(/[-\s]/g, '_');
+        const colours = resolveColoursForSystemMode(preset.colours, preset.mode || 'dark', mode, variant) || preset.colours;
         lastThemeJsonStr = '';
-        document.documentElement.setAttribute('data-theme', preset.mode || 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
         document.documentElement.setAttribute('data-transparency', 'true');
-        if (engine?.applyPaletteToRoot) engine.applyPaletteToRoot(preset.colours);
-        if (themeModeEl) themeModeEl.textContent = (preset.mode || 'dark') === 'dark' ? 'Dark' : 'Light';
+        if (engine?.applyPaletteToRoot) engine.applyPaletteToRoot(colours);
+        if (themeModeEl) themeModeEl.textContent = mode === 'dark' ? 'Dark' : 'Light';
         if (themeNameEl) themeNameEl.textContent = preset.name;
         setWallpaper('wallpaper.jpg');
         return;
@@ -286,6 +320,14 @@
     updateClock();
     refreshBackgroundTheme();
   });
+
+  // Automatically switch New Tab theme when system light/dark preference changes
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      lastThemeJsonStr = '';
+      loadCaelestiaTheme();
+    });
+  }
 
   // --- 2. Live Digital Clock, Greeting, and Daily Quote ---
   const clockTimeEl = document.getElementById('clockTime');
@@ -451,7 +493,34 @@
     return 'wb_sunny';
   }
 
+  function setWeatherDisabledUI(label = 'Location off') {
+    if (weatherTempEl) weatherTempEl.textContent = '--°C';
+    if (weatherLocEl) weatherLocEl.textContent = label;
+    if (weatherIconEl) weatherIconEl.textContent = 'location_off';
+    if (weatherPill) weatherPill.title = 'Click to allow location for weather';
+  }
+
+  function requestBrowserLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation unavailable'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 30 * 60 * 1000
+      });
+    });
+  }
+
   async function fetchWeather(force = false) {
+    const weatherEnabled = localStorage.getItem('caelestia_weather_enabled') === 'true';
+    if (!weatherEnabled && !force) {
+      setWeatherDisabledUI('Location off');
+      return;
+    }
+
     const cached = localStorage.getItem('caelestia_weather');
     if (!force && cached) {
       try {
@@ -464,17 +533,31 @@
     }
 
     try {
-      const geoResp = await fetch('https://ipapi.co/json/');
-      if (!geoResp.ok) throw new Error('Geo failed');
-      const geo = await geoResp.json();
-      const lat = geo.latitude || 52.52;
-      const lon = geo.longitude || 13.41;
-      const city = geo.city || 'Local';
+      const pos = await requestBrowserLocation();
+      const lat = Math.round(pos.coords.latitude * 100) / 100;
+      const lon = Math.round(pos.coords.longitude * 100) / 100;
 
-      const wResp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
-      if (!wResp.ok) throw new Error('Meteo failed');
-      const wData = await wResp.json();
+      const [weatherResult, geoResult] = await Promise.allSettled([
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`),
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`, {
+          headers: { 'Accept-Language': navigator.language || 'en' }
+        })
+      ]);
+
+      if (weatherResult.status !== 'fulfilled' || !weatherResult.value.ok) {
+        throw new Error('Meteo failed');
+      }
+      const wData = await weatherResult.value.json();
       const cur = wData.current_weather;
+
+      let city = `${lat.toFixed(1)}, ${lon.toFixed(1)}`;
+      if (geoResult.status === 'fulfilled' && geoResult.value.ok) {
+        try {
+          const geoData = await geoResult.value.json();
+          const addr = geoData.address || {};
+          city = addr.city || addr.town || addr.village || addr.municipality || addr.state || geoData.name || city;
+        } catch (_) {}
+      }
 
       const weatherObj = {
         temp: Math.round(cur.temperature),
@@ -486,8 +569,9 @@
       localStorage.setItem('caelestia_weather', JSON.stringify(weatherObj));
       applyWeather(weatherObj);
     } catch (err) {
-      if (weatherTempEl) weatherTempEl.textContent = '22°C';
-      if (weatherLocEl) weatherLocEl.textContent = 'Active';
+      localStorage.setItem('caelestia_weather_enabled', 'false');
+      localStorage.removeItem('caelestia_weather');
+      setWeatherDisabledUI(err?.code === 1 ? 'Location denied' : 'Location off');
     }
   }
 
@@ -495,10 +579,14 @@
     if (weatherTempEl) weatherTempEl.textContent = `${w.temp}°C`;
     if (weatherLocEl) weatherLocEl.textContent = w.city;
     if (weatherIconEl) weatherIconEl.textContent = getWeatherIcon(w.code);
+    if (weatherPill) weatherPill.title = 'Click to refresh weather';
   }
 
   if (weatherPill) {
-    weatherPill.addEventListener('click', () => fetchWeather(true));
+    weatherPill.addEventListener('click', () => {
+      localStorage.setItem('caelestia_weather_enabled', 'true');
+      fetchWeather(true);
+    });
   }
   fetchWeather();
 
@@ -817,6 +905,7 @@
   const obZen = document.getElementById('obZen');
   const obDash = document.getElementById('obDash');
   const obZenFullscreen = document.getElementById('obZenFullscreen');
+  const obWeatherLocation = document.getElementById('obWeatherLocation');
 
   let currentStep = 1;
 
@@ -877,6 +966,9 @@
     if (obZenFullscreen) {
       obZenFullscreen.checked = isFs;
     }
+    if (obWeatherLocation) {
+      obWeatherLocation.checked = localStorage.getItem('caelestia_weather_enabled') === 'true';
+    }
     updateGreetingPreview();
     showStep(1);
     onboardingModal.classList.add('open');
@@ -925,6 +1017,16 @@
       isZenFullscreenEnabled = isFs;
       if (chrome?.storage?.local) {
         chrome.storage.local.set({ caelestia_zen_fullscreen: isFs });
+      }
+    }
+    if (obWeatherLocation) {
+      const weatherOptIn = obWeatherLocation.checked;
+      localStorage.setItem('caelestia_weather_enabled', String(weatherOptIn));
+      if (weatherOptIn) {
+        fetchWeather(true);
+      } else {
+        localStorage.removeItem('caelestia_weather');
+        setWeatherDisabledUI('Location off');
       }
     }
     localStorage.setItem('caelestia_onboarded_v2', 'true');
@@ -1320,12 +1422,22 @@
   const btnCancelModal = document.getElementById('btnCancelModal');
   const btnSaveShortcut = document.getElementById('btnSaveShortcut');
 
+  function isSafeShortcutUrl(rawUrl) {
+    try {
+      const u = new URL(String(rawUrl));
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    } catch (_) {
+      return false;
+    }
+  }
+
   function renderShortcuts() {
     if (!shortcutsGrid) return;
-    shortcutsGrid.innerHTML = '';
+    shortcutsGrid.replaceChildren();
     const list = getShortcuts();
 
     list.forEach((item) => {
+      if (!isSafeShortcutUrl(item.url)) return;
       let domain = '';
       try {
         domain = new URL(item.url).hostname;
@@ -1363,7 +1475,7 @@
 
       const delBtn = document.createElement('button');
       delBtn.className = 'shortcut-del-btn';
-      delBtn.innerHTML = '&times;';
+      delBtn.textContent = '\u00d7';
       delBtn.title = 'Remove';
       delBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1424,8 +1536,11 @@
       let title = modalLinkTitle.value.trim();
       let url = modalLinkUrl.value.trim();
       if (!url) return;
-      if (!/^https?:\/\//i.test(url)) {
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
         url = `https://${url}`;
+      }
+      if (!isSafeShortcutUrl(url)) {
+        return;
       }
       if (!title) {
         try {
@@ -1471,7 +1586,7 @@
 
   function renderTodos() {
     if (!todoList) return;
-    todoList.innerHTML = '';
+    todoList.replaceChildren();
     const list = getTodos();
 
     list.forEach((item) => {
@@ -1500,7 +1615,11 @@
 
       const delBtn = document.createElement('button');
       delBtn.className = 'todo-item-del';
-      delBtn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">close</span>';
+      const delIcon = document.createElement('span');
+      delIcon.className = 'material-symbols-rounded';
+      delIcon.style.fontSize = '16px';
+      delIcon.textContent = 'close';
+      delBtn.appendChild(delIcon);
       delBtn.title = 'Delete task';
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();

@@ -148,7 +148,7 @@ The extension also auto-adapts layout when resized: compact (<700px), split (700
 
 - No analytics, no telemetry, no tracking.
 - All data (tasks, notes, preferences) stored locally in `chrome.storage.local`.
-- Optional network requests: Open-Meteo + ipapi.co (weather), Quotable/DummyJSON (quotes), Google Fonts (typography), Google favicon service (shortcut icons). Block at network level for fully offline use.
+- Optional network requests: Open-Meteo (opt-in weather via browser geolocation permission), Quotable/DummyJSON (quotes), Google favicon service (shortcut icons). Block at network level for fully offline use.
 - Bridge daemon binds to `127.0.0.1` only.
 
 ---

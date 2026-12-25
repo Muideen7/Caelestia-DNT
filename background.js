@@ -113,9 +113,21 @@ if (chrome.alarms?.onAlarm) {
   });
 }
 
+function isSafeHttpUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl));
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch (_) {
+    return false;
+  }
+}
+
 // Message listener for browser actions, navigation, theme refreshes, and
 // Zen fullscreen management.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!sender || sender.id !== chrome.runtime.id || !msg || typeof msg !== 'object') {
+    return false;
+  }
   if (msg.action === 'refreshTheme') {
     syncThemeToStorage(true)
       .then(() => sendResponse({ status: 'ok' }))
@@ -187,6 +199,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.action === 'openUrl' && msg.url) {
+    if (!isSafeHttpUrl(msg.url)) {
+      sendResponse({ status: 'error', message: 'Disallowed URL scheme' });
+      return false;
+    }
     chrome.tabs.create({ url: msg.url }, () => {
       sendResponse({ status: 'url_opened' });
     });
